@@ -1,0 +1,55 @@
+name: Deploy to AKS
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  RESOURCE_GROUP: mira
+  AKS_CLUSTER: practice
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Set AKS Context
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ env.RESOURCE_GROUP }}
+          cluster-name: ${{ env.AKS_CLUSTER }}
+
+      - name: Deploy Kubernetes Manifests
+        run: |
+          kubectl apply -f kubernetes/database.yml
+          kubectl apply -f kubernetes/data_svc.yml
+
+          kubectl apply -f kubernetes/backend.yml
+          kubectl apply -f kubernetes/back_svc.yml
+
+          kubectl apply -f kubernetes/frontend.yml
+          kubectl apply -f kubernetes/fornt_svc.yml
+
+          kubectl apply -f kubernetes/ingress.yml
+          kubectl apply -f kubernetes/hpa.yaml
+
+      - name: Check Rollout Status
+        run: |
+          kubectl rollout status deployment/frontend
+          kubectl rollout status deployment/backend
+          kubectl rollout status deployment/mysql
