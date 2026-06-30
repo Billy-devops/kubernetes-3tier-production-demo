@@ -50,6 +50,6 @@ jobs:
 
       - name: Check Rollout Status
         run: |
-          kubectl rollout status deployment/frontend
-          kubectl rollout status deployment/backend
-          kubectl rollout status deployment/mysql
+          kubectl rollout status deployment/frontend-deployment --timeout=300s
+          kubectl rollout status deployment/backend-deployment --timeout=300s
+          kubectl rollout status deployment/mysql-deployment --timeout=300s
